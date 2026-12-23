@@ -15,6 +15,15 @@ services:
   app:
     build:
       context: ../backend
+    # python-woc mmaps every .tch map shard in the profile at startup and holds
+    # an fd for each for the process lifetime. With the V2605 maps wired (13 maps,
+    # mostly 32-shard) the open-shard count sits near 1000, so the default 1024
+    # soft nofile limit gets tipped over by any extra per-request open ([Errno 24]
+    # Too many open files -> intermittent 500s). Raise it well clear of the shard count.
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 524288
     environment:
       - PYTHONUNBUFFERED=1
       - WOC_WORKERS=8
